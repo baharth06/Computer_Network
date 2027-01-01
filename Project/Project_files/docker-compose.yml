@@ -1,0 +1,50 @@
+services:
+  backend:
+    build: ./backend
+    container_name: cnms-backend
+    restart: unless-stopped
+    environment:
+      APP_NAME: "Campus Network Management System"
+      ENVIRONMENT: development
+      DATABASE_URL: sqlite:///./data/cnms.db
+      # Replace before any shared/production deployment:
+      SECRET_KEY: ${SECRET_KEY:-replace-with-a-strong-random-secret-key-min-32-chars}
+      DEFAULT_ADMIN_USERNAME: ${DEFAULT_ADMIN_USERNAME:-admin}
+      DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-CampusAdmin@2027}
+      DEFAULT_ADMIN_EMAIL: ${DEFAULT_ADMIN_EMAIL:-admin@campus.edu}
+      CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+      AUTHORIZED_MONITOR_CIDRS: 127.0.0.0/8,192.168.10.0/24,192.168.20.0/24,192.168.30.0/24,192.168.40.0/24,192.168.50.0/24,192.168.99.0/24
+      SEED_DEMO_DATA: "true"
+      ENABLE_BACKGROUND_MONITOR: "false"
+    volumes:
+      - cnms_data:/app/data
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    container_name: cnms-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+  # Optional PostgreSQL profile: run with `docker compose --profile postgres up --build`
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    container_name: cnms-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cnms_db
+      POSTGRES_USER: cnms_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-env}
+    volumes:
+      - cnms_pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+volumes:
+  cnms_data:
+  cnms_pgdata:
